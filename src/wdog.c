@@ -278,6 +278,9 @@ int wdog_clients(wdog_client_t **clients)
 			capacity = new_capacity;
 		}
 
+		/* Make sure to terminate string, strlcpy() below reads all of it */
+		req.label[sizeof(req.label) - 1] = 0;
+
 		/* Store client data */
 		list[count].id = req.id;
 		list[count].pid = req.pid;

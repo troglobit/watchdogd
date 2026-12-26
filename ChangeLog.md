@@ -24,6 +24,7 @@ All notable changes to the project are documented in this file.
   `/proc/sys/fs/file-nr` does not fit in 32 bits, the usage level was
   calculated against the wrong limit
 - Fix memory leak in temperature monitor when a sensor is removed on reload
+- Fix possible read past the end of a client label in `wdog_clients()`
 
 
 [4.1][] - 2025-11-23
