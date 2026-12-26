@@ -4,14 +4,18 @@ ChangeLog
 All notable changes to the project are documented in this file.
 
 
-[UNRELEASED][]
+[4.2][UNRELEASED]
 --------------
 
 ### Changes
 
 - Add optional Linux PSI memory pressure monitor, with configurable scope,
   averaging window, warning and critical thresholds
-- Require libite v2.6.0, or later
+- libwdog: the label and log level arguments are now `const char *`,
+  issue #57.  The library ABI version is stepped, the new soname is
+  `libwdog.so.3`
+- Require libite v2.6.0, or later.  Functions that are new in libite
+  v2.7.0 have a local fallback for older versions
 
 ### Fixes
 
