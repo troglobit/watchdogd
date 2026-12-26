@@ -30,7 +30,7 @@ jobs:
           sudo apt-get -y update
           sudo apt-get -y install pkg-config libsystemd-dev libconfuse-dev \
                                   libuev-dev libite-dev
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure
         # Build in a sub-directory so we can safely set a+w on all
         # directories.  Needed for `make check` since it runs with
