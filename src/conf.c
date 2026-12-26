@@ -16,7 +16,6 @@
  */
 
 #include <confuse.h>
-#include <libgen.h>
 #include <sched.h>
 
 #include "wdt.h"
@@ -125,34 +124,24 @@ static int validate_reset_reason(uev_ctx_t *ctx, cfg_t *cfg)
 
 static int validate_file(cfg_t *cfg, cfg_opt_t *opt)
 {
-	int rc = -1;
-	char *file, *dir, *tmp;
+	char dir[PATH_MAX];
+	char *file;
 
 	file = cfg_getstr(cfg, opt->name);
 	if (!file)
 		return 0;
 
-	tmp = strdup(file);
-	if (!tmp) {
-		cfg_error(cfg, "failed allocating memory");
-		return -1;
-	}
-
-	dir = dirname(tmp);
-	if (file[0] != '/' || !dir) {
+	if (file[0] != '/' || !dirnm(dir, sizeof(dir), file)) {
 		cfg_error(cfg, "reset-reason backend file must be an absolute path, skipping.");
-		goto done;
+		return -1;
 	}
 
 	if (access(dir, R_OK | W_OK)) {
 		cfg_error(cfg, "reset-reason dir '%s' not writable, error %d:%s.", dir, errno, strerror(errno));
-		goto done;
+		return -1;
 	}
 
-	rc = 0;
-done:
-	free(tmp);
-	return rc;
+	return 0;
 }
 
 static int supervisor(uev_ctx_t *ctx, cfg_t *cfg)

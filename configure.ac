@@ -41,7 +41,7 @@ PKG_CHECK_MODULES([confuse], [libconfuse >= 3.0])
 # In libite >= 2.7.0, older versions get the copy in lib/
 SAVED_LIBS="$LIBS"
 LIBS="$LIBS $lite_LIBS"
-AC_REPLACE_FUNCS([basenm fslurp unquote])
+AC_REPLACE_FUNCS([basenm dirnm fslurp unquote])
 LIBS="$SAVED_LIBS"
 
 # Check for configure switches

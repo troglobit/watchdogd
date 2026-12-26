@@ -25,6 +25,9 @@
 #ifndef HAVE_BASENM
 const char *basenm(const char *path);
 #endif
+#ifndef HAVE_DIRNM
+char *dirnm(char *buf, size_t len, const char *path);
+#endif
 #ifndef HAVE_FSLURP
 char *fslurp(size_t *lenp, const char *fmt, ...) __attribute__ ((format (printf, 2, 3)));
 #endif
