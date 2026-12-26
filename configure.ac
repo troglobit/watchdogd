@@ -19,6 +19,7 @@ AC_CONFIG_FILES([Makefile
 # Older versions of autoconf (<2.58) do not have AC_CONFIG_MACRO_DIR()
 #m4_include([m4/local-macros.m4])
 AC_CONFIG_MACRO_DIR([m4])
+AC_CONFIG_LIBOBJ_DIR([lib])
 
 # Change default prefix, we're usually needed on the first tape
 AC_PREFIX_DEFAULT([])
@@ -34,8 +35,14 @@ AC_CHECK_HEADERS([sys/ioctl.h uev/uev.h libite/lite.h lite/lite.h])
 # Check for required library versions
 PKG_PROG_PKG_CONFIG
 PKG_CHECK_MODULES([uev],  [libuev >= 2.1.0])
-PKG_CHECK_MODULES([lite], [libite >= 2.0.1])
+PKG_CHECK_MODULES([lite], [libite >= 2.6.0])
 PKG_CHECK_MODULES([confuse], [libconfuse >= 3.0])
+
+# In libite >= 2.7.0, older versions get the copy in lib/
+SAVED_LIBS="$LIBS"
+LIBS="$LIBS $lite_LIBS"
+AC_REPLACE_FUNCS([basenm fslurp unquote])
+LIBS="$SAVED_LIBS"
 
 # Check for configure switches
 AC_ARG_ENABLE([compat],

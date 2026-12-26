@@ -21,6 +21,17 @@
 #include <paths.h>
 #include <unistd.h>
 
+/* Fallbacks in lib/ for libite < 2.7.0, relies on config.h */
+#ifndef HAVE_BASENM
+const char *basenm(const char *path);
+#endif
+#ifndef HAVE_FSLURP
+char *fslurp(size_t *lenp, const char *fmt, ...) __attribute__ ((format (printf, 2, 3)));
+#endif
+#ifndef HAVE_UNQUOTE
+char *unquote(char *str);
+#endif
+
 #ifndef _PATH_PRESERVE
 #define _PATH_PRESERVE              "/var/lib"
 #endif

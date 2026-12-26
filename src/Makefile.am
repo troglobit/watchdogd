@@ -36,11 +36,11 @@ endif
 watchdogd_CPPFLAGS  = -D_GNU_SOURCE -D_BSD_SOURCE -D_DEFAULT_SOURCE -D_XOPEN_SOURCE
 watchdogd_CPPFLAGS += -DSYSCONFDIR=\"@sysconfdir@\"
 watchdogd_CFLAGS    = $(uev_CFLAGS) $(lite_CFLAGS) $(confuse_CFLAGS) $(AM_CFLAGS)
-watchdogd_LDADD     = $(uev_LIBS)   $(lite_LIBS) $(confuse_LIBS) libwdog.la
+watchdogd_LDADD     = $(uev_LIBS)   $(lite_LIBS) $(confuse_LIBS) libwdog.la $(LIBOBJS)
 
 watchdogctl_SOURCES = watchdogctl.c
 watchdogctl_CFLAGS  = $(lite_CFLAGS) $(AM_CFLAGS)
-watchdogctl_LDADD   = $(lite_LIBS) libwdog.la
+watchdogctl_LDADD   = $(lite_LIBS) libwdog.la $(LIBOBJS)
 
 lib_LTLIBRARIES     = libwdog.la
 pkgconfigdir        = $(libdir)/pkgconfig

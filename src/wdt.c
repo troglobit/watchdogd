@@ -333,19 +333,16 @@ static int reset_was_powerloss(void)
 }
 
 #define TOKEN(s) (ptr = strstr(buf, s)) && (ptr = strchr(ptr, ':')) && (ptr += 2)
-static char *unquote(char *str)
+
+/* JSON string value, without the quotes and any trailing comma */
+static char *strval(char *str)
 {
-	char *ptr;
+	size_t len = strlen(str);
 
-	ptr = strchr(str, '"');
-	if (ptr) {
-		str = &ptr[1];
-		ptr = strchr(str, '"');
-		if (ptr)
-			*ptr = 0;
-	}
+	if (len > 0 && str[len - 1] == ',')
+		str[len - 1] = 0;
 
-	return str;
+	return unquote(str);
 }
 
 int wdt_fload_reason(FILE *fp, wdog_reason_t *r, pid_t *pid, int compat)
@@ -408,9 +405,9 @@ int wdt_fload_reason(FILE *fp, wdog_reason_t *r, pid_t *pid, int compat)
 			if (TOKEN("code"))
 				sscanf(ptr, "%d,", (int *)&r->code);
 			if (TOKEN("label"))
-				strlcpy(r->label, unquote(ptr), sizeof(r->label));
+				strlcpy(r->label, strval(ptr), sizeof(r->label));
 			if (TOKEN("date")) {
-				ptr = unquote(ptr);
+				ptr = strval(ptr);
 				strptime(ptr, "%FT%TZ", &r->date);
 			}
 		}

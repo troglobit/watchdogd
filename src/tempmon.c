@@ -35,7 +35,6 @@ struct temp {
 	int    id;
 	char   name[32];
 	char  *temp;
-	char  *crit;
 
 	float  tcrit;
 	float  tdata[10];
@@ -56,33 +55,6 @@ static TAILQ_HEAD(thead, temp) sensors = TAILQ_HEAD_INITIALIZER(sensors);
 static uev_t filer;
 static int   filer_active;
 
-
-static char *paste(char *path, size_t len, char *file, size_t offset)
-{
-	if (offset >= len)
-		return NULL;
-
-	if (offset > 0)
-		path[offset] = 0;
-	strlcat(path, file, len);
-
-	return path;
-}
-
-static char *read_file(const char *fn, char *buf, size_t len)
-{
-	char *ptr = NULL;
-	FILE *fp;
-
-	fp = fopen(fn, "r");
-	if (fp) {
-		if ((ptr = fgets(buf, len, fp)))
-			chomp(buf);
-		fclose(fp);
-	}
-
-	return ptr;
-}
 
 static void write_file(uev_t *w, void *arg, int events)
 {
@@ -125,7 +97,7 @@ static float read_temp(const char *path)
 		return temp;
 
 	DEBUG("Reading sensor %s", path);
-	if (read_file(path, buf, sizeof(buf))) {
+	if (readsnf(buf, sizeof(buf), "%s", path)) {
 		const char *err;
 		int tmp;
 
@@ -211,96 +183,76 @@ static int sanity_check(const char *path, float *temp)
 	return 0;
 }
 
-static char *sensor_hwmon(struct temp *sensor, const char *temp, char *path, size_t len)
+/* Trip point is optional, and some report bogus values, assume 100°C */
+static void read_trip(struct temp *sensor, const char *fmt, ...)
 {
-	size_t offset = strlen(path);
-	char file[32];
+	char path[PATH_MAX];
+	va_list ap;
 
-	if (sscanf(&temp[offset], "temp%d_input", &sensor->id) != 1) {
+	va_start(ap, fmt);
+	vsnprintf(path, sizeof(path), fmt, ap);
+	va_end(ap);
+
+	if (!fexist(path) || sanity_check(path, &sensor->tcrit))
+		sensor->tcrit = 100.0;
+}
+
+static char *sensor_hwmon(struct temp *sensor, const char *temp, const char *dir)
+{
+	if (sscanf(&temp[strlen(dir)], "temp%d_input", &sensor->id) != 1) {
 		INFO("Failed reading ID from %s", temp);
-		goto fail;
+		return NULL;
 	}
 
 	DEBUG("Got ID %d", sensor->id);
 	if (sanity_check(temp, NULL)) {
 		INFO("Improbable value detected, skipping %s", temp);
-		goto fail;
+		return NULL;
 	}
 
-	snprintf(file, sizeof(file), HWMON_NAME, sensor->id);
-	if (!read_file(paste(path, len, file, offset), sensor->name, sizeof(sensor->name)))
-		read_file(paste(path, len, "name", offset), sensor->name, sizeof(sensor->name));
-
-	snprintf(file, sizeof(file), HWMON_TRIP, sensor->id);
-	if (fexist(paste(path, len, file, offset)))
-		sensor->crit = path;
-
-	if (!sensor->crit || sanity_check(sensor->crit, &sensor->tcrit)) {
-	fail:
-		sensor->tcrit = 100.0;
-		sensor->crit = NULL;
-		free(path);
-	}
+	if (!readsnf(sensor->name, sizeof(sensor->name), "%s" HWMON_NAME, dir, sensor->id))
+		readsnf(sensor->name, sizeof(sensor->name), "%sname", dir);
+	read_trip(sensor, "%s" HWMON_TRIP, dir, sensor->id);
 
 	return sensor->name[0] ? sensor->name : NULL;
 }
 
-static char *sensor_thermal(struct temp *sensor, const char *temp, char *path, size_t len)
+static char *sensor_thermal(struct temp *sensor, const char *temp, const char *dir)
 {
-	size_t offset = strlen(path);
-
 	if (sscanf(temp, THERMAL_PATH "thermal_zone%d/temp", &sensor->id) != 1) {
 		INFO("Failed reading ID from %s", temp);
-		goto fail;
+		return NULL;
 	}
 
 	DEBUG("Got ID %d", sensor->id);
 	if (sanity_check(temp, NULL)) {
 		INFO("Improbable value detected, skipping %s", temp);
-		goto fail;
+		return NULL;
 	}
 
-	read_file(paste(path, len, "type", offset), sensor->name, sizeof(sensor->name));
-
-	if (fexist(paste(path, len, THERMAL_TRIP, offset)))
-		sensor->crit = path;
-
-	if (!sensor->crit || sanity_check(sensor->crit, &sensor->tcrit)) {
-	fail:
-		sensor->tcrit = 100.0;
-		sensor->crit = NULL;
-		free(path);
-	}
+	readsnf(sensor->name, sizeof(sensor->name), "%stype", dir);
+	read_trip(sensor, "%s" THERMAL_TRIP, dir);
 
 	return sensor->name[0] ? sensor->name : NULL;
 }
 
 static char *identify(struct temp *sensor, const char *temp)
 {
-	size_t len = strlen(temp) + 32;
-	char *path, *ptr;
+	char *dir = strdupa(temp);
+	char *ptr;
 
-	path = malloc(len);
-	if (!path) {
-		PERROR("Critical, cannot get memory for %s", temp);
-		return NULL;
+	ptr = rindex(dir, '/');
+	if (ptr) {
+		*(++ptr) = 0;
+
+		DEBUG("Base path %s", dir);
+		if (!strncmp(dir, HWMON_PATH, strlen(HWMON_PATH)))
+			return sensor_hwmon(sensor, temp, dir);
+		if (!strncmp(dir, THERMAL_PATH, strlen(THERMAL_PATH)))
+			return sensor_thermal(sensor, temp, dir);
 	}
 
-	strlcpy(path, temp, len);
-	ptr = rindex(path, '/');
-	if (!ptr)
-		goto fail;
-	*(++ptr) = 0;
-
-	DEBUG("Base path %s len %zd", path, len);
-	if (!strncmp(path, HWMON_PATH, strlen(HWMON_PATH)))
-		return sensor_hwmon(sensor, temp, path, len);
-	else if (!strncmp(path, THERMAL_PATH, strlen(THERMAL_PATH)))
-		return sensor_thermal(sensor, temp, path, len);
-
-fail:
 	ERROR("This does not look like a temp sensor %s", temp);
-	free(path);
 
 	return NULL;
 }

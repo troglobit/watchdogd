@@ -32,30 +32,19 @@ static double critical = 0.0;
 static void cb(uev_t *w, void *arg, int events)
 {
 	uint32_t curr = 0, un = 0, max = 0;
-	char *ptr, buf[80];
 	double level;
-	FILE *fp;
+	char buf[80];
 	int rc;
-
-	fp = fopen(PROC_FILE, "r");
-	if (!fp) {
-		PERROR("Cannot read %s, maybe /proc is not mounted", PROC_FILE);
-		return;
-	}
 
 	/*
 	 * $ cat /proc/sys/fs/file-nr 
          *   16768	0	803031
 	 */
-	ptr = fgets(buf, sizeof(buf), fp);
-	fclose(fp);
-
-	if (!ptr) {
-		WARN("Failed reading contents from %s", PROC_FILE);
+	if (!readsnf(buf, sizeof(buf), PROC_FILE)) {
+		PERROR("Cannot read %s, maybe /proc is not mounted", PROC_FILE);
 		return;
 	}
 
-	chomp(buf);
 	rc = sscanf(buf, "%u\t%u\%u", &curr, &un, &max);
 	if (rc == EOF || rc < 3 || max == 0) {
 		WARN("Bailing out, failed parsing %s: '%s'", PROC_FILE, buf);

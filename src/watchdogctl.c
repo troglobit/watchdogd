@@ -335,47 +335,16 @@ static int extract_bool(const char *haystack, const char *needle, int *val)
 
 static int show_status(char *arg)
 {
-	FILE *fp;
 	char *content = NULL;
-	size_t size = 0;
-	ssize_t len;
-	const char *status_path;
 
 #ifdef TEST_MODE
 	/* Try test path first, fall back to normal path */
-	status_path = WDOG_STATUS_TEST;
-	fp = fopen(status_path, "r");
-	if (!fp) {
-		status_path = WDOG_STATUS;
-		fp = fopen(status_path, "r");
-	}
-#else
-	status_path = WDOG_STATUS;
-	fp = fopen(status_path, "r");
+	content = fslurp(NULL, "%s", WDOG_STATUS_TEST);
 #endif
-
-	if (!fp)
+	if (!content)
+		content = fslurp(NULL, "%s", WDOG_STATUS);
+	if (!content)
 		return 0;
-
-	/* Read entire file into memory for parsing */
-	fseek(fp, 0, SEEK_END);
-	size = ftell(fp);
-	fseek(fp, 0, SEEK_SET);
-
-	content = malloc(size + 1);
-	if (!content) {
-		fclose(fp);
-		return 1;
-	}
-
-	len = fread(content, 1, size, fp);
-	fclose(fp);
-
-	if (len < 0) {
-		free(content);
-		return 1;
-	}
-	content[len] = 0;
 
 	/* If JSON mode, output raw content */
 	if (json) {

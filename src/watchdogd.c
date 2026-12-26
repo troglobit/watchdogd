@@ -37,7 +37,7 @@ int period = WDT_KICK_DEFAULT;
 int timeout = WDT_TIMEOUT_DEFAULT;
 int rebooting = 0;
 int wait_reboot = 0;
-char  *prognm = NULL;
+const char *prognm = NULL;
 
 #ifdef TEST_MODE
 int __wdt_testmode = 0;
@@ -128,20 +128,6 @@ static void setup_signals(uev_ctx_t *ctx)
 	uev_signal_init(ctx, &sigusr2_watcher, ignore_cb, "USR2", SIGUSR2);
 }
 
-static char *progname(char *arg0)
-{
-	char *nm;
-
-	nm = strrchr(arg0, '/');
-	if (nm)
-		nm++;
-	else
-		nm = arg0;
-	nm = strdup(nm);
-
-	return nm;
-}
-
 static int usage(int status)
 {
 	printf("Usage:\n"
@@ -215,7 +201,7 @@ int main(int argc, char *argv[])
 	int c, status;
 	uev_ctx_t ctx;
 
-	prognm = progname(argv[0]);
+	prognm = basenm(argv[0]);
 	while ((c = getopt_long(argc, argv, "f:Fhl:LnsSt:T:Vx?", long_options, NULL)) != EOF) {
 		switch (c) {
 		case 'f':

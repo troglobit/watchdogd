@@ -11,6 +11,12 @@ All notable changes to the project are documented in this file.
 
 - Add optional Linux PSI memory pressure monitor, with configurable scope,
   averaging window, warning and critical thresholds
+- Require libite v2.6.0, or later
+
+### Fixes
+
+- Fix build with libite v2.7.0, which has its own `unquote()` and `paste()`
+- Fix memory leak in temperature monitor when a sensor is removed on reload
 
 
 [4.1][] - 2025-11-23
