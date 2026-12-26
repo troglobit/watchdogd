@@ -16,6 +16,9 @@ All notable changes to the project are documented in this file.
 ### Fixes
 
 - Fix build with libite v2.7.0, which has its own `unquote()` and `paste()`
+- Fix file descriptor monitor on systems where the maximum in
+  `/proc/sys/fs/file-nr` does not fit in 32 bits, the usage level was
+  calculated against the wrong limit
 - Fix memory leak in temperature monitor when a sensor is removed on reload
 
 

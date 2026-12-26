@@ -31,7 +31,7 @@ static double critical = 0.0;
 
 static void cb(uev_t *w, void *arg, int events)
 {
-	uint32_t curr = 0, un = 0, max = 0;
+	unsigned long long curr = 0, un = 0, max = 0;
 	double level;
 	char buf[80];
 	int rc;
@@ -45,7 +45,7 @@ static void cb(uev_t *w, void *arg, int events)
 		return;
 	}
 
-	rc = sscanf(buf, "%u\t%u\%u", &curr, &un, &max);
+	rc = sscanf(buf, "%llu %llu %llu", &curr, &un, &max);
 	if (rc == EOF || rc < 3 || max == 0) {
 		WARN("Bailing out, failed parsing %s: '%s'", PROC_FILE, buf);
 		return;
@@ -56,7 +56,7 @@ static void cb(uev_t *w, void *arg, int events)
 //	LOG("Current file-nr: %d max: %d, level: %.0f%%, warning: %.0f%%, critical: %.0f%%",
 //	    curr, max, level * 100, warning * 100, critical * 100);
 	if (logmark)
-		LOG("File descriptor usage: %d/%d", curr, max);
+		LOG("File descriptor usage: %llu/%llu", curr, max);
 
 	if (level > warning) {
 		if (critical > 0.0 && level > critical) {
