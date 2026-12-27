@@ -111,6 +111,18 @@ Enable or disable storing reset cause, default: disabled
 The default file setting is a non-volatile path, according to the FHS.
 It can be changed to another location, but make sure that location is
 writable first.
+.Pp
+On some systems, e.g., Buildroot,
+.Pa /var/lib/misc
+is a RAM disk.  When no file is set,
+.Nm watchdogd
+then uses
+.Pa /var/lib/watchdogd.state
+instead, if
+.Pa /var/lib
+is on disk and writable.  A warning is logged when the file ends up on a
+RAM disk anyway, since the reset reason and counter are then lost on
+reboot.
 .El
 .Pp
 .Sy Note:

@@ -17,13 +17,28 @@
 
 #include "wdt.h"
 #include <stdio.h>
+#include <sys/vfs.h>
+#include <linux/magic.h>
 
 static int rrenabled = 0;
 static char *rrfile  = NULL;
 
 
+/* A file on a RAM disk does not survive the reboot it describes */
+static int is_ramdisk(const char *path)
+{
+	struct statfs st;
+
+	if (statfs(path, &st))
+		return 0;
+
+	return st.f_type == TMPFS_MAGIC || st.f_type == RAMFS_MAGIC;
+}
+
 int reset_reason_init(int enabled, char *file)
 {
+	char dir[PATH_MAX];
+
 	if (rrfile)
 		free(rrfile);
 
@@ -37,6 +52,12 @@ int reset_reason_init(int enabled, char *file)
 				rrfile = NULL;
 				return -1;
 			}
+			rrfile = strdup(oldpath);
+		} else if (is_ramdisk(WDOG_STATEDIR) && !is_ramdisk(_PATH_PRESERVE) &&
+			   !access(_PATH_PRESERVE, W_OK)) {
+			/* E.g., Buildroot, where /var/lib/misc is a symlink to /tmp */
+			if (enabled)
+				LOG("%s is a RAM disk, using %s instead", WDOG_STATEDIR, oldpath);
 			rrfile = strdup(oldpath);
 		} else {
 			if (rename(oldpath, WDOG_STATE)) {
@@ -54,6 +75,9 @@ int reset_reason_init(int enabled, char *file)
 	} else
 		rrfile = strdup(file);
 	rrenabled = enabled;
+
+	if (enabled && rrfile && dirnm(dir, sizeof(dir), rrfile) && is_ramdisk(dir))
+		WARN("%s is on a RAM disk, reset reason and counter are lost on reboot", rrfile);
 
 	return 0;
 }

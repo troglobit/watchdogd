@@ -40,6 +40,10 @@ All notable changes to the project are documented in this file.
   small and the whole `watchdogd.conf` was then skipped
 - Fix debug message "Daemonizing ..." showing up at any log level, and
   before the start message, the log was set up after daemonizing
+- Fix reset reason and reset counter being lost on reboot on systems
+  where `/var/lib/misc` is a RAM disk, e.g., Buildroot.  The daemon now
+  uses `/var/lib/watchdogd.state` there, and warns when the file ends up
+  on a RAM disk
 
 
 [4.1][] - 2025-11-23

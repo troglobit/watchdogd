@@ -199,6 +199,10 @@ Daemon configuration file. Read once when starting up and on SIGHUP or
 .Cm reload
 command from
 .Xr watchdogctl 1 .
+.It Pa /var/lib/watchdogd.state
+Used instead of the below file when
+.Pa /var/lib/misc
+is a RAM disk.
 .It Pa /var/lib/misc/watchdogd.state
 State pre boot, lists coming (re)boot reason.  Do not rely on the
 contents of this file, it is used by
