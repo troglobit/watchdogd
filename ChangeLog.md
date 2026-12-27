@@ -17,6 +17,8 @@ All notable changes to the project are documented in this file.
 - The `watchdogctl` commands `reset`, `fail`, `counter`, and `clear` no
   longer need the process supervisor to be enabled, same for the reset
   reason in libwdog.  Only subscribing clients need it
+- The process supervisor is now enabled in the sample `watchdogd.conf`,
+  at priority 0 the daemon remains a regular `SCHED_OTHER` task
 - Require libite v2.6.0, or later.  Functions that are new in libite
   v2.7.0 have a local fallback for older versions
 
