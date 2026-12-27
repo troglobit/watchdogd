@@ -166,7 +166,8 @@ static int validate_priority(cfg_t *cfg, cfg_opt_t *opt)
 	long long pmin = sched_get_priority_min(SCHED_RR);
 	long long pmax = sched_get_priority_max(SCHED_RR);
 
-	if (val < pmin)
+	/* Zero is the default, no realtime priority */
+	if (val && val < pmin)
 		errstr = "too small";
 	if (val > pmax)
 		errstr = "too large";
