@@ -126,6 +126,7 @@ int  wdt_capability     (struct wdt *dev, uint32_t flag);
 
 int  wdt_enable         (int enable);
 int  wdt_debug          (int enable);
+void wdt_loglevel       (int level);
 
 int  wdt_kick           (struct wdt *dev, const char *msg);
 int  wdt_set_timeout    (struct wdt *dev, int count);

@@ -154,6 +154,20 @@ static int usage(int status)
 	return status;
 }
 
+/*
+ * Level "none" is above LOG_DEBUG, LOG_UPTO() would let everything
+ * through.  A mask of only that level matches no message, and unlike
+ * a mask of zero it is not ignored by setlogmask().
+ */
+void wdt_loglevel(int level)
+{
+	loglevel = level;
+	if (level > LOG_DEBUG)
+		setlogmask(LOG_MASK(level));
+	else
+		setlogmask(LOG_UPTO(level));
+}
+
 int wdt_debug(int enable)
 {
 	static int oldlevel = 0;
@@ -161,15 +175,13 @@ int wdt_debug(int enable)
 	if (enable) {
 		if (!oldlevel)
 			oldlevel = loglevel;
-		loglevel = LOG_DEBUG;
+		wdt_loglevel(LOG_DEBUG);
 	} else {
 		if (oldlevel) {
-			loglevel = oldlevel;
+			wdt_loglevel(oldlevel);
 			oldlevel = 0;
 		}
 	}
-
-	setlogmask(LOG_UPTO(loglevel));
 
 	return 0;
 }
@@ -315,7 +327,7 @@ int main(int argc, char *argv[])
 	if (!background && use_syslog < 1)
 		log_opts |= LOG_PERROR;
 
-	setlogmask(LOG_UPTO(loglevel));
+	wdt_loglevel(loglevel);
 	openlog(prognm, log_opts, LOG_DAEMON);
 
 	/* Hello world ... */

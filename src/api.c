@@ -94,8 +94,7 @@ static void cmd(uev_t *w, void *arg, int events)
 			req.error = EINVAL;
 		} else {
 			LOG("Changing log level %s --> %s", __wdog_levellog(loglevel) , tmp);
-			loglevel = req.id;
-			setlogmask(LOG_UPTO(loglevel));
+			wdt_loglevel(req.id);
 		}
 		break;
 

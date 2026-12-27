@@ -350,7 +350,7 @@ int wdog_set_loglevel(const char *level)
 	int val;
 
 	val = __wdog_loglevel(level);
-	if (val < LOG_EMERG || val > LOG_DEBUG)
+	if (val < 0)
 		return -EINVAL;
 
 	return doit(WDOG_SET_LOGLEVEL_CMD, val, NULL, 0, NULL);

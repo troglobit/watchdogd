@@ -34,6 +34,8 @@ All notable changes to the project are documented in this file.
   the daemon's log level to `emerg`.  Same for `watchdogd -l`
 - Fix `watchdogctl` silently exiting with a truncated negative errno, e.g.,
   161 when the supervisor is disabled.  It now prints an error and exits 1
+- Fix log level `none`, `watchdogctl loglevel none` was refused and
+  `watchdogd -l none` logged everything, including debug messages
 
 
 [4.1][] - 2025-11-23
