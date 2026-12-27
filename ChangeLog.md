@@ -38,6 +38,8 @@ All notable changes to the project are documented in this file.
   `watchdogd -l none` logged everything, including debug messages
 - Fix `priority = 0` in the supervisor section, it was refused as too
   small and the whole `watchdogd.conf` was then skipped
+- Fix debug message "Daemonizing ..." showing up at any log level, and
+  before the start message, the log was set up after daemonizing
 
 
 [4.1][] - 2025-11-23

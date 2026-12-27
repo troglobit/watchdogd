@@ -295,6 +295,12 @@ int main(int argc, char *argv[])
 		dev = devnode;
 	}
 
+	if (!background && use_syslog < 1)
+		log_opts |= LOG_PERROR;
+
+	wdt_loglevel(loglevel);
+	openlog(prognm, log_opts, LOG_DAEMON);
+
 	/* Check for command line options */
 	if (!opt_config) {
 		/* Default .conf file path: "/etc" + '/' + "watchdogd" + ".conf" */
@@ -314,6 +320,9 @@ int main(int argc, char *argv[])
 	if (opt_interval)
 		period = opt_interval;
 
+	/* Hello world ... */
+	LOG("%s v%s %s ...", prognm, PACKAGE_VERSION, wdt_testmode() ? "test mode" : "starting");
+
 	/* Start daemon */
 	if (background) {
 		DEBUG("Daemonizing ...");
@@ -324,14 +333,6 @@ int main(int argc, char *argv[])
 		}
 	}
 
-	if (!background && use_syslog < 1)
-		log_opts |= LOG_PERROR;
-
-	wdt_loglevel(loglevel);
-	openlog(prognm, log_opts, LOG_DAEMON);
-
-	/* Hello world ... */
-	LOG("%s v%s %s ...", prognm, PACKAGE_VERSION, wdt_testmode() ? "test mode" : "starting");
 	if (wdt_testmode())
 		mkpath(WDOG_TESTDIR, 0755);
 	else
