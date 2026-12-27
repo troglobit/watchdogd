@@ -27,6 +27,8 @@ All notable changes to the project are documented in this file.
 - Fix possible read past the end of a client label in `wdog_clients()`
 - Fix `watchdogctl loglevel` with an unknown level, e.g., a typo, it set
   the daemon's log level to `emerg`.  Same for `watchdogd -l`
+- Fix `watchdogctl` silently exiting with a truncated negative errno, e.g.,
+  161 when the supervisor is disabled.  It now prints an error and exits 1
 
 
 [4.1][] - 2025-11-23

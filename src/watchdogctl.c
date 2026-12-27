@@ -102,10 +102,8 @@ static int do_list_clients(char *arg)
 	(void)arg;  /* Unused */
 
 	count = wdog_clients(&clients);
-	if (count < 0) {
-		perror("Failed to get clients");
-		return 1;
-	}
+	if (count < 0)
+		return count;
 
 	/* Handle empty list */
 	if (count == 0) {
@@ -654,6 +652,22 @@ static int show_usage(char *arg)
 	return usage(0);
 }
 
+/* libwdog returns -errno, or -1, on error, neither works as exit code */
+static int result(const char *cmd, int rc)
+{
+	if (rc >= 0)
+		return rc;
+
+	if (rc == -EOPNOTSUPP)
+		warnx("%s: supervisor is not enabled, see watchdogd.conf(5)", cmd);
+	else if (rc == -1)
+		warnx("%s: failed", cmd);
+	else
+		warnx("%s: %s", cmd, strerror(-rc));
+
+	return 1;
+}
+
 int main(int argc, char *argv[])
 {
 	int c;
@@ -739,10 +753,7 @@ int main(int argc, char *argv[])
 		if (!string_match(command[c].cmd, cmd))
 			continue;
 
-		if (command[c].arg)
-			return command[c].cb(command[c].arg);
-
-		return command[c].cb(arg);
+		return result(command[c].cmd, command[c].cb(command[c].arg ?: arg));
 	}
 
 	return usage(1);
