@@ -14,6 +14,9 @@ All notable changes to the project are documented in this file.
 - libwdog: the label and log level arguments are now `const char *`,
   issue #57.  The library ABI version is stepped, the new soname is
   `libwdog.so.3`
+- The `watchdogctl` commands `reset`, `fail`, `counter`, and `clear` no
+  longer need the process supervisor to be enabled, same for the reset
+  reason in libwdog.  Only subscribing clients need it
 - Require libite v2.6.0, or later.  Functions that are new in libite
   v2.7.0 have a local fallback for older versions
 

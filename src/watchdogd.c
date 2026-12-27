@@ -325,8 +325,9 @@ int main(int argc, char *argv[])
 	else
 		mkpath(WDOG_STATUSDIR, 0755);
 
-	/* Read /etc/watchdogd.conf if it exists */
-	conf_parse_file(&ctx, opt_config);
+	/* Read /etc/watchdogd.conf if it exists, otherwise supervisor is disabled */
+	if (conf_parse_file(&ctx, opt_config))
+		supervisor_init(&ctx, 0, 0, NULL);
 
 	/* Setup callbacks for SIGUSR1 and, optionally, exit magic on SIGINT/SIGTERM */
 	setup_signals(&ctx);

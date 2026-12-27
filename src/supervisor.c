@@ -154,8 +154,10 @@ static int supervisor_action(uev_ctx_t *ctx, wdog_t *req, int is_reset)
 		return action(ctx, p, cause, timeout);
 	}
 
-	if (timeout < 0)
-		return 1;	/* Cannot find failed PID */
+	if (timeout < 0) {
+		errno = ESRCH;	/* Cannot find failed PID */
+		return 1;
+	}
 
 	return wdt_forced_reset(ctx, req->id, label, timeout);
 }
@@ -343,7 +345,10 @@ int supervisor_cmd(uev_ctx_t *ctx, wdog_t *req)
 	struct supervisor *p;
 	wdog_reason_t *reason;
 
-	if (!supervisor_enabled)
+	/* Reset and reset reason work without the supervisor */
+	if (!supervisor_enabled && (req->cmd == WDOG_SUBSCRIBE_CMD ||
+				    req->cmd == WDOG_UNSUBSCRIBE_CMD ||
+				    req->cmd == WDOG_KICK_CMD))
 		return 1;
 
 	DEBUG("supervisor cmd %d", req->cmd);
