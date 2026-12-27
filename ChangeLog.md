@@ -25,6 +25,8 @@ All notable changes to the project are documented in this file.
   calculated against the wrong limit
 - Fix memory leak in temperature monitor when a sensor is removed on reload
 - Fix possible read past the end of a client label in `wdog_clients()`
+- Fix `watchdogctl loglevel` with an unknown level, e.g., a typo, it set
+  the daemon's log level to `emerg`.  Same for `watchdogd -l`
 
 
 [4.1][] - 2025-11-23

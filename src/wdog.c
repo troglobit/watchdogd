@@ -317,12 +317,22 @@ int wdog_get_debug(int *status)
 
 int __wdog_loglevel(const char *level)
 {
+	char *end;
+	long val;
+
+	if (!level || !level[0])
+		return -1;
+
 	for (int i = 0; prioritynames[i].c_name; i++) {
 		if (string_match(prioritynames[i].c_name, level))
 			return prioritynames[i].c_val;
 	}
 
-	return atoi(level);
+	val = strtol(level, &end, 10);
+	if (*end || val < LOG_EMERG || val > LOG_DEBUG)
+		return -1;
+
+	return val;
 }
 
 const char *__wdog_levellog(int log)
@@ -341,7 +351,7 @@ int wdog_set_loglevel(const char *level)
 
 	val = __wdog_loglevel(level);
 	if (val < LOG_EMERG || val > LOG_DEBUG)
-		return -1;
+		return -EINVAL;
 
 	return doit(WDOG_SET_LOGLEVEL_CMD, val, NULL, 0, NULL);
 }

@@ -16,6 +16,7 @@
  */
 
 #include <err.h>
+#include <errno.h>
 #include <ctype.h>
 #include <getopt.h>
 #include <stdio.h>
@@ -241,6 +242,8 @@ static int set_loglevel(char *arg)
 	int result;
 
 	result = wdog_set_loglevel(arg);
+	if (result == -EINVAL)
+		errx(1, "Invalid log level '%s'", arg);
 	if (verbose)
 		printf("loglevel: %s\n", wdog_get_loglevel());
 
