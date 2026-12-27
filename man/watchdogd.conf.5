@@ -123,11 +123,13 @@ which is deprecated and may be removed in a future release.
 .It Cm supervisor Ar {}
 Instrumented processes can have their main loop supervised.  Processes
 subscribe to this service using the libwdog API, see the docs for more
-on this.  When enabled
+on this.  When enabled, and the
+.Cm priority
+is set to a value > 0,
 .Nm watchdogd
 switches to
 .Ql SCHED_RR
-with elevated realtime priority.  When disabled it runs as a regular
+with that realtime priority.  Otherwise it runs as a regular
 .Ql SCHED_OTHER
 process.
 .Pp
@@ -135,7 +137,7 @@ process.
 .It Cm enabled = Ar true | false
 Enable or disable supervisor, default: disabled
 .It Cm priority = Ar NUM
-The realtime priority.  Default: 98
+The realtime priority, 1-99.  Default: 0, no realtime priority
 .It Cm script = Ar "/path/to/script.sh"
 When a supervised process fails to meet its deadline the supervisor by
 default performs an unconditional reset, saving the reset cause first.
