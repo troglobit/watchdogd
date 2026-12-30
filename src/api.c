@@ -45,11 +45,14 @@ static void cmd(uev_t *w, void *arg, int events)
 		return;
 	}
 
+	/* The reply is the request struct, never send back what was not read */
 	num = read(sd, &req, sizeof(req));
-	if (num <= 0) {
+	if (num != (ssize_t)sizeof(req)) {
 		close(sd);
 		if (num < 0)
 			WARN("Failed reading client request");
+		else if (num > 0)
+			WARN("Dropping truncated client request, %zd bytes", num);
 
 		return;
 	}
