@@ -52,38 +52,46 @@ static void add(pid_t pid, void (*cb)(void *, int), void *arg)
 	LIST_INSERT_HEAD(&exec_info_head, info, entry);
 }
 
-/* Tell whoever started the script how it went, we are then done with it */
-static void exec(pid_t pid, int status)
+static struct exec_info *find(pid_t pid)
 {
 	struct exec_info *info;
 
 	LIST_FOREACH(info, &exec_info_head, entry) {
-		void (*cb)(void *, int) = info->cb;
-		void *arg = info->arg;
-
-		if (info->pid != pid)
-			continue;
-
-		LIST_REMOVE(info, entry);
-		free(info);
-		cb(arg, status);
-		break;
+		if (info->pid == pid)
+			return info;
 	}
+
+	return NULL;
+}
+
+/* Tell whoever started the script how it went, we are then done with it */
+static void exec(pid_t pid, int status)
+{
+	struct exec_info *info = find(pid);
+	void (*cb)(void *, int);
+	void *arg;
+
+	if (!info)
+		return;
+
+	cb  = info->cb;
+	arg = info->arg;
+	LIST_REMOVE(info, entry);
+	free(info);
+
+	cb(arg, status);
 }
 
 /* The caller no longer wants to hear about this script */
 void script_forget(pid_t pid)
 {
-	struct exec_info *info;
+	struct exec_info *info = find(pid);
 
-	LIST_FOREACH(info, &exec_info_head, entry) {
-		if (info->pid != pid)
-			continue;
+	if (!info)
+		return;
 
-		LIST_REMOVE(info, entry);
-		free(info);
-		break;
-	}
+	LIST_REMOVE(info, entry);
+	free(info);
 }
 
 static void cb(uev_t *w, void *arg, int events)
