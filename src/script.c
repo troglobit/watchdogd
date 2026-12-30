@@ -114,12 +114,14 @@ static void cb(uev_t *w, void *arg, int events)
 				WARN("Script (PID %d) returned error: %d", pid, status);
 			else
 				INFO("Script (PID %d) exited successful", pid);
-
-			exec(pid, status);
-			cleanup_exec_info(MAX_EXEC_INFO_LIST_SIZE - 1);
 		} else {
-			INFO("Script (PID %d) has not yet exited?", pid);
+			/* Same exit status as the shell gives for it */
+			WARN("Script (PID %d) killed by signal %d", pid, WTERMSIG(status));
+			status = 128 + WTERMSIG(status);
 		}
+
+		exec(pid, status);
+		cleanup_exec_info(MAX_EXEC_INFO_LIST_SIZE - 1);
 	}
 }
 

@@ -11,7 +11,7 @@ mkscript()
 	cat > "$SCRIPT" <<-EOF
 		#!/bin/sh
 		echo "\$@" > "$ARGS"
-		exit $1
+		$1
 	EOF
 	chmod +x "$SCRIPT"
 	rm -f "$ARGS"
@@ -28,7 +28,7 @@ conf <<-EOF
 EOF
 
 say "script handles the failure, no reset"
-mkscript 0
+mkscript "exit 0"
 start -f "$CONF"
 "$WDCTL" test no-kick >/dev/null 2>&1
 rebooted 6 && fail "reset despite script returning OK"
@@ -36,10 +36,17 @@ grep -q "^supervisor 5 [0-9]* watchdogctl" "$ARGS" || fail "script arguments: $(
 stop
 
 say "script gives up, reset"
-mkscript 1
+mkscript "exit 1"
 start -f "$CONF"
 "$WDCTL" test no-kick >/dev/null 2>&1
 rebooted || fail "no reset despite script returning error"
 saved "Reset reason .*: 5 - "
+
+say "script is killed, reset"
+mkscript 'kill -9 $$'
+start -f "$CONF"
+"$WDCTL" test no-kick >/dev/null 2>&1
+rebooted || fail "no reset despite script being killed"
+logged "killed by signal 9"
 
 exit 0
