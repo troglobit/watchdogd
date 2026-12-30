@@ -29,6 +29,9 @@ int   opt_safe     = 0;
 int   opt_timeout  = 0;
 int   opt_interval = 0;
 
+/* Group of the API socket, default root only */
+static char *opt_group;
+
 /* Global daemon settings */
 int magic   = 0;
 int enabled = 1;
@@ -131,11 +134,12 @@ static void setup_signals(uev_ctx_t *ctx)
 static int usage(int status)
 {
 	printf("Usage:\n"
-	       "  %s [-hnsVx] [-f FILE] [-T SEC] [-t SEC] [%s]\n\n"
+	       "  %s [-hnsVx] [-f FILE] [-g GROUP] [-T SEC] [-t SEC] [%s]\n\n"
 	       "Example:\n"
 	       "  %s -T 120 -t 30 /dev/watchdog2\n\n"
                "Options:\n"
 	       "  -f, --config=FILE   Use FILE for daemon configuration\n"
+	       "  -g, --group=GROUP   Let GROUP use watchdogctl and the client API, default: root\n"
                "  -n, --foreground    Start in foreground, background is default\n"
 	       "  -s, --syslog        Use syslog, even if running in foreground\n"
 	       "  -l, --loglevel=LVL  Log level: none, err, warn, notice*, info, debug\n"
@@ -194,6 +198,7 @@ int main(int argc, char *argv[])
 	struct option long_options[] = {
 		{"config",        1, 0, 'f'},
 		{"foreground",    0, 0, 'n'},
+		{"group",         1, 0, 'g'},
 		{"help",          0, 0, 'h'},
 		{"interval",      1, 0, 't'},
 		{"loglevel",      1, 0, 'l'},
@@ -214,10 +219,14 @@ int main(int argc, char *argv[])
 	uev_ctx_t ctx;
 
 	prognm = basenm(argv[0]);
-	while ((c = getopt_long(argc, argv, "f:Fhl:LnsSt:T:Vx?", long_options, NULL)) != EOF) {
+	while ((c = getopt_long(argc, argv, "f:Fg:hl:LnsSt:T:Vx?", long_options, NULL)) != EOF) {
 		switch (c) {
 		case 'f':
 			opt_config = optarg;
+			break;
+
+		case 'g':
+			opt_group = optarg;
 			break;
 
 		case 'h':
@@ -357,7 +366,7 @@ int main(int argc, char *argv[])
 	}
 
 	/* Start client API socket */
-	api_init(&ctx);
+	api_init(&ctx, opt_group);
 
 	/* Create pidfile when we're done with all set up. */
 	pidfile_touch();

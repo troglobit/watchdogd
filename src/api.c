@@ -15,6 +15,7 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
+#include <grp.h>
 #include <uev/uev.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -138,9 +139,26 @@ static void cmd(uev_t *w, void *arg, int events)
 	close(sd);
 }
 
-int api_init(uev_ctx_t *ctx)
+/*
+ * Clients need write access to connect.  There is no access control per
+ * command, anyone in the group can reset the system.
+ */
+static void set_group(const char *path, const char *group)
+{
+	const struct group *grp;
+
+	grp = getgrnam(group);
+	if (!grp)
+		ERROR("Cannot find group %s, only root can access %s", group, path);
+	else if (chown(path, -1, grp->gr_gid))
+		PERROR("Failed setting group %s on %s", group, path);
+}
+
+int api_init(uev_ctx_t *ctx, const char *group)
 {
 	struct sockaddr_un sun;
+	mode_t oldmask;
+	int rc;
 
 	if (sd != -1) {
 		ERROR("Client API socket already started.");
@@ -160,8 +178,14 @@ int api_init(uev_ctx_t *ctx)
 	if (remove(sun.sun_path) && errno != ENOENT)
 		PERROR("Failed removing %s", sun.sun_path);
 
-	if (-1 == bind(sd, (struct sockaddr*)&sun, sizeof(sun)))
+	oldmask = umask(0117);
+	rc = bind(sd, (struct sockaddr*)&sun, sizeof(sun));
+	umask(oldmask);
+	if (-1 == rc)
 		goto error;
+
+	if (group)
+		set_group(sun.sun_path, group);
 
 	if (-1 == listen(sd, 10))
 		goto error;

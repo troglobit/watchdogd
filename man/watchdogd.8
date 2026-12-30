@@ -23,6 +23,7 @@
 .Nm
 .Op Fl hnsVx
 .Op Fl f Ar FILE
+.Op Fl g Ar GROUP
 .Op Fl l Ar LEVEL
 .Op Fl t Ar SEC
 .Op Fl T Ar SEC
@@ -111,6 +112,20 @@ with two dashes (`-').  The options are as follows:
 .It Fl f, -config Ar FILE
 Use FILE for daemon configuration.  Default:
 .Pa /etc/watchdogd.conf
+.It Fl g, -group Ar GROUP
+Let members of
+.Ar GROUP
+use
+.Xr watchdogctl 1
+and the client API, by setting the group of the API socket,
+.Pa /run/watchdogd/sock .
+Default: only root.
+.Pp
+There is no access control per command.  A member of
+.Ar GROUP
+can do everything root can with
+.Xr watchdogctl 1 ,
+including reset the system and disable the watchdog.
 .It Fl h, -help
 Show summary of command line options and exit.
 .It Fl l, -loglevel Ar LEVEL

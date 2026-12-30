@@ -19,6 +19,9 @@ All notable changes to the project are documented in this file.
   reason in libwdog.  Only subscribing clients need it
 - The process supervisor is now enabled in the sample `watchdogd.conf`,
   at priority 0 the daemon remains a regular `SCHED_OTHER` task
+- Add `watchdogd -g GROUP`, lets members of a group, e.g., `wheel`, use
+  `watchdogctl` and the client API.  The API socket remains root only by
+  default
 - `watchdogctl -p PID` with `reset` or `fail`, and no MSG, now saves the
   name of the process as label, a PID alone says little after a reboot
 - Require libite v2.6.0, or later.  Functions that are new in libite
