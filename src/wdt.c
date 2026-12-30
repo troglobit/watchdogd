@@ -589,6 +589,33 @@ static int save_bootstatus(void)
 	return compat_supervisor(&reset_reason);
 }
 
+/*
+ * The saved reason is only read at start, so also clear what we report
+ * to clients and what the next reset counts from.
+ */
+int wdt_clear_reason(void)
+{
+	wdog_reason_t reason = { 0 };
+
+	memset(&reset_reason, 0, sizeof(reset_reason));
+	reset_counter = 0;
+	reset_code    = WDOG_SYSTEM_OK;
+
+	/* As at boot, prepare for power loss or otherwise uncontrolled reset */
+	reason.code    = WDOG_FAILED_UNKNOWN;
+	reason.counter = 1;
+	if (reset_reason_clear(&reason))
+		return 1;
+
+	if (create_bootstatus(wdt_testmode() ? WDOG_STATUS_TEST : WDOG_STATUS, &reset_reason, 0))
+		return 1;
+
+	if (wdt_testmode())
+		return 0;
+
+	return compat_supervisor(&reset_reason);
+}
+
 int wdt_enable(int enable)
 {
 	const char *action = enable ? "Enabling" : "Disabling";

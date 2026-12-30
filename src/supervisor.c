@@ -456,7 +456,7 @@ int supervisor_cmd(uev_ctx_t *ctx, wdog_t *req)
 
 	case WDOG_CLEAR_REASON_CMD:
 		DEBUG("Got request to clear reset reason data.");
-		if (reset_reason_clear(NULL)) {
+		if (wdt_clear_reason()) {
 			req->cmd   = WDOG_CMD_ERROR;
 			req->error = errno;
 		}
