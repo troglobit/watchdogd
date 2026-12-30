@@ -42,6 +42,10 @@ int reset_reason_init(int enabled, char *file)
 	if (rrfile)
 		free(rrfile);
 
+	/* Stay away from the state of the system we are testing on */
+	if (wdt_testmode())
+		file = WDOG_STATE_TEST;
+
 	if (!file) {
 		const char *oldpath = _PATH_PRESERVE "/" WDOG_STATENAME;
 

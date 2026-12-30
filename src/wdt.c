@@ -677,7 +677,7 @@ int wdt_init(uev_ctx_t *ctx, const char *name)
 	struct wdt *dev;
 
 	if (wdt_testmode())
-		return 0;
+		return save_bootstatus();
 
 	if (name) {
 		/* Check if already in .conf file */

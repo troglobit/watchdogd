@@ -24,6 +24,7 @@ Makefile.in
 aclocal.m4
 ar-lib
 autom4te.cache
+aux/
 compile
 config.*
 configure
@@ -35,3 +36,5 @@ missing
 stamp-h1
 watchdogd.service
 watchdogd-*.tar.*
+test/*.log
+test/*.trs
