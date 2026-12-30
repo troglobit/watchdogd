@@ -62,6 +62,11 @@ static struct supervisor *find_supervised(pid_t pid)
 static void release(struct supervisor *p)
 {
 	uev_timer_stop(&p->watcher);
+
+	/* The slot may get a new client before the script is done */
+	if (p->ecb.pid > 0)
+		script_forget(p->ecb.pid);
+
 	memset(p, 0, sizeof(*p));
 	p->id = -1;
 }
@@ -88,13 +93,12 @@ static void exec_cb(void *arg, int status)
 {
 	struct supervisor *p = (struct supervisor *)arg;
 
+	p->ecb.pid = 0;
 	if (!status) {
 		EMERG("Process %s[%d] stopped by %s ...", p->label, p->pid, exec);
 		release(p);
 	} else
 		reset(p->ecb.ctx, p, p->ecb.code, p->ecb.timeout);
-
-	p->ecb.pid = 0;
 }
 
 static int action(uev_ctx_t *ctx, struct supervisor *p, wdog_code_t c, int timeout)
@@ -508,12 +512,8 @@ int supervisor_exit(uev_ctx_t *ctx)
 		return 0;
 
 	for (i = 0; i < NELEMS(process); i++) {
-		if (process[i].id != -1) {
-			uev_timer_stop(&process[i].watcher);
-
-			memset(&process[i], 0, sizeof(struct supervisor));
-			process[i].id = -1;
-		}
+		if (process[i].id != -1)
+			release(&process[i]);
 	}
 
 	set_priority(0, 0);
