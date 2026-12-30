@@ -437,7 +437,7 @@ int wdt_fstore_reason(FILE *fp, wdog_reason_t *r, pid_t pid, int compat)
 		case WDOG_FAILED_KICK:
 		case WDOG_FAILED_UNSUBSCRIPTION:
 		case WDOG_FAILED_TO_MEET_DEADLINE:
-			fprintf(fp, WDT_REASON_WID ": %ui\n", r->wid);
+			fprintf(fp, WDT_REASON_WID ": %u\n", r->wid);
 			break;
 		default:
 			break;

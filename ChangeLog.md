@@ -37,6 +37,7 @@ All notable changes to the project are documented in this file.
 - Fix `watchdogctl fail`, the reset reason code was replaced with forced
   reset unless `-p PID` was a client of the process supervisor.  Without
   MSEC it now saves the reason, as documented, instead of failing
+- Fix stray `i` after the watchdog ID in the reset reason state file
 - Fix log level `none`, `watchdogctl loglevel none` was refused and
   `watchdogd -l none` logged everything, including debug messages
 - Fix `priority = 0` in the supervisor section, it was refused as too
