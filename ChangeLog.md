@@ -4,57 +4,68 @@ ChangeLog
 All notable changes to the project are documented in this file.
 
 
-[4.2][UNRELEASED]
---------------
+[4.2][] - 2026-12-30
+--------------------
+
+> [!IMPORTANT]
+> The soname of libwdog is now `libwdog.so.3`, programs linked with an
+> older libwdog must be rebuilt.
 
 ### Changes
 
 - Add optional Linux PSI memory pressure monitor, with configurable scope,
   averaging window, warning and critical thresholds
-- libwdog: the label and log level arguments are now `const char *`,
-  issue #57.  The library ABI version is stepped, the new soname is
-  `libwdog.so.3`
 - The `watchdogctl` commands `reset`, `fail`, `counter`, and `clear` no
   longer need the process supervisor to be enabled, same for the reset
   reason in libwdog.  Only subscribing clients need it
-- The process supervisor is now enabled in the sample `watchdogd.conf`,
-  at priority 0 the daemon remains a regular `SCHED_OTHER` task
 - Add `watchdogd -g GROUP`, lets members of a group, e.g., `wheel`, use
   `watchdogctl` and the client API.  The API socket remains root only by
   default
+- libwdog: the label and log level arguments are now `const char *`,
+  issue #57
+- The process supervisor is now enabled in the sample `watchdogd.conf`,
+  at priority 0 the daemon remains a regular `SCHED_OTHER` task
 - `watchdogctl -p PID` with `reset` or `fail`, and no MSG, now saves the
   name of the process as label, a PID alone says little after a reboot
-- As of this release there are no XZ compressed tarballs, and no `.md5`
-  or `.sha256` files, GitHub lists a checksum for every release file
 - Require libite v2.6.0, or later.  Functions that are new in libite
   v2.7.0 have a local fallback for older versions
+- Add test suite, `make check`.  It needs a build in test mode, with
+  `CPPFLAGS=-DTEST_MODE`, and is otherwise skipped
+- As of this release there are no XZ compressed tarballs, and no `.md5`
+  or `.sha256` files, GitHub lists a checksum for every release file
 
 ### Fixes
 
-- Fix build with libite v2.7.0, which has its own `unquote()` and `paste()`
+- Fix reset reason and reset counter being lost on reboot on systems
+  where `/var/lib/misc` is a RAM disk, e.g., Buildroot.  The daemon now
+  uses `/var/lib/watchdogd.state` there, and warns when the file ends up
+  on a RAM disk
+- Fix `watchdogctl fail`, the reset reason code was replaced with forced
+  reset unless `-p PID` was a client of the process supervisor.  Without
+  MSEC it now saves the reason, as documented, instead of failing
+- Fix `watchdogctl clear`, the reset counter lived on in the daemon and
+  the next reset counted on from it
+- Fix generic script monitor with `interval = 1`, a script that had
+  already exited was taken as still running and the system was reset
+- Fix supervisor script killed by a signal, its client was never reset.
+  Also, the result of a script could end up with another client when
+  the one it ran for had unsubscribed
+- Fix out-of-tree build with `--enable-examples`
+- Fix `watchdogctl` silently exiting with a truncated negative errno, e.g.,
+  161 when the supervisor is disabled.  It now prints an error and exits 1
+- Fix log levels in `watchdogctl loglevel` and `watchdogd -l`: an unknown
+  level, e.g., a typo, set the daemon's log level to `emerg`, and `none`
+  was either refused or logged everything
+- Fix `priority = 0` in the supervisor section, it was refused as too
+  small and the whole `watchdogd.conf` was then skipped
 - Fix file descriptor monitor on systems where the maximum in
   `/proc/sys/fs/file-nr` does not fit in 32 bits, the usage level was
   calculated against the wrong limit
 - Fix memory leak in temperature monitor when a sensor is removed on reload
 - Fix possible read past the end of a client label in `wdog_clients()`
-- Fix `watchdogctl loglevel` with an unknown level, e.g., a typo, it set
-  the daemon's log level to `emerg`.  Same for `watchdogd -l`
-- Fix `watchdogctl` silently exiting with a truncated negative errno, e.g.,
-  161 when the supervisor is disabled.  It now prints an error and exits 1
-- Fix `watchdogctl fail`, the reset reason code was replaced with forced
-  reset unless `-p PID` was a client of the process supervisor.  Without
-  MSEC it now saves the reason, as documented, instead of failing
-- Fix stray `i` after the watchdog ID in the reset reason state file
-- Fix log level `none`, `watchdogctl loglevel none` was refused and
-  `watchdogd -l none` logged everything, including debug messages
-- Fix `priority = 0` in the supervisor section, it was refused as too
-  small and the whole `watchdogd.conf` was then skipped
+- Fix build with libite v2.7.0, which has its own `unquote()` and `paste()`
 - Fix debug message "Daemonizing ..." showing up at any log level, and
   before the start message, the log was set up after daemonizing
-- Fix reset reason and reset counter being lost on reboot on systems
-  where `/var/lib/misc` is a RAM disk, e.g., Buildroot.  The daemon now
-  uses `/var/lib/watchdogd.state` there, and warns when the file ends up
-  on a RAM disk
 
 
 [4.1][] - 2025-11-23
@@ -386,7 +397,8 @@ base in preparation for the upcoming v2.0 release, which will add
 support for process monitoring with an instrumentation API.
 
 
-[UNRELEASED]: https://github.com/troglobit/watchdogd/compare/4.1..HEAD
+[UNRELEASED]: https://github.com/troglobit/watchdogd/compare/4.2..HEAD
+[4.2]:        https://github.com/troglobit/watchdogd/compare/4.1...4.2
 [4.1]:        https://github.com/troglobit/watchdogd/compare/4.0...4.1
 [4.0]:        https://github.com/troglobit/watchdogd/compare/3.5...4.0
 [3.5]:        https://github.com/troglobit/watchdogd/compare/3.4...3.5
