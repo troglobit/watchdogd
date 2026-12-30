@@ -133,6 +133,7 @@ static void fail(uev_ctx_t *ctx, wdog_t *req, wdog_code_t c, const char *msg)
 
 static int supervisor_action(uev_ctx_t *ctx, wdog_t *req, int is_reset)
 {
+	wdog_reason_t reason = { 0 };
 	struct supervisor *p;
 	wdog_code_t cause;
 	char *label = req->label;
@@ -154,12 +155,14 @@ static int supervisor_action(uev_ctx_t *ctx, wdog_t *req, int is_reset)
 		return action(ctx, p, cause, timeout);
 	}
 
-	if (timeout < 0) {
-		errno = ESRCH;	/* Cannot find failed PID */
-		return 1;
-	}
+	if (is_reset)
+		return wdt_forced_reset(ctx, req->id, label, timeout);
 
-	return wdt_forced_reset(ctx, req->id, label, timeout);
+	/* Not a client, e.g., a script or monitor reporting a failure */
+	reason.code = cause;
+	strlcpy(reason.label, label, sizeof(reason.label));
+
+	return wdt_reset(ctx, req->id, &reason, timeout);
 }
 
 static int supervisor_failed(uev_ctx_t *ctx, wdog_t *req)

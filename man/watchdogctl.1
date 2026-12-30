@@ -75,7 +75,15 @@ Output in JSON format for supported commands.  Currently supported by
 and
 .Cm status .
 .It Fl p, -pid Ar PID
-PID to use for fail and reset command.
+PID to use for fail and reset command.  When
+.Ar PID
+is a client of the process supervisor the command is handled as if that
+client had failed, including any supervisor script.  For any other
+.Ar PID
+the number is only saved with the reset reason.  It is not looked up,
+and a PID is rarely the same after a reboot, so use
+.Ar MSG
+to name the culprit.
 .It Fl v, -verbose
 Enable verbose mode, otherwise commands are silent.
 .It Fl V, -version
@@ -120,7 +128,7 @@ message to be stored as the reset reason label (usually process name).
 A zero
 .Ar MSEC
 argument is the same as omitting the argument, leading to an immediate
-reset.  On systems with
+reset.  The reset reason is saved as code 6, forced reset.  On systems with
 .Xr finit 8 ,
 .Nm watchdogd
 will ask Finit to do an orderly shutdown (stop services, sync and
@@ -128,15 +136,21 @@ unmount all file systems) before performing the WDT reset.
 .It Cm fail Oo MSEC Oc Oo MSG Oc
 Like the
 .Cm reset
-command, records reset reason (see above
-.Fl c CODE )
-but does not reboot unless
+command, but saves the reset reason given with
+.Fl c Ar CODE ,
+default 5, and does not reboot unless
 .Ar MSEC
 is given.  I.e., omitting the
 .Ar MSEC
 argument does not have the same effect as in the
 .Cm reset
 command.
+.Pp
+Useful for scripts and external monitors that detect a failure on their
+own, for example:
+.Bd -literal -offset indent
+watchdogctl -c 8 fail 1000 "myapp: fd leak"
+.Ed
 .It Cm status
 Show daemon status and reason of last reset, default command.  Displays
 device information, capabilities, and reset history in a formatted table.

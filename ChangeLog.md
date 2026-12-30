@@ -34,6 +34,9 @@ All notable changes to the project are documented in this file.
   the daemon's log level to `emerg`.  Same for `watchdogd -l`
 - Fix `watchdogctl` silently exiting with a truncated negative errno, e.g.,
   161 when the supervisor is disabled.  It now prints an error and exits 1
+- Fix `watchdogctl fail`, the reset reason code was replaced with forced
+  reset unless `-p PID` was a client of the process supervisor.  Without
+  MSEC it now saves the reason, as documented, instead of failing
 - Fix log level `none`, `watchdogctl loglevel none` was refused and
   `watchdogd -l none` logged everything, including debug messages
 - Fix `priority = 0` in the supervisor section, it was refused as too
