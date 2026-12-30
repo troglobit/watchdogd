@@ -32,17 +32,19 @@ jobs:
                                   libuev-dev libite-dev
       - uses: actions/checkout@v7
       - name: Configure
-        # Build in a sub-directory so we can safely set a+w on all
-        # directories.  Needed for `make check` since it runs with
-        # root dropped and wants to write .trs and .log files.
+        # All monitors, they are not built by default.  Test mode is
+        # for the test suite, see test/lib.sh
         run: |
           ./autogen.sh
-          ./configure --prefix=/tmp/wdog --sysconfdir=/etc \
-                      --localstatedir=/var --enable-examples --with-pressure
+          ./configure --prefix=/tmp/wdog --sysconfdir=/etc --localstatedir=/var \
+                      --enable-examples --with-filenr --with-fsmon --with-generic \
+                      --with-loadavg --with-meminfo --with-pressure --with-tempmon
       - name: Build
         run: |
-          make V=1 distcheck
           make V=1
+      - name: Test
+        run: |
+          make check || (cat test/test-suite.log; false)
       - name: Install
         run: |
           sudo make install-strip
@@ -50,6 +52,13 @@ jobs:
           ldd /tmp/wdog/sbin/watchdogd
           LD_LIBRARY_PATH=/tmp/wdog/lib /tmp/wdog/sbin/watchdogd -h
           LD_LIBRARY_PATH=/tmp/wdog/lib /tmp/wdog/bin/watchdogctl -h
-      - name: Test
+      - name: Distcheck
+        # Also builds and tests the default configuration, no monitors
         run: |
-          LD_LIBRARY_PATH=/tmp/wdog/lib ./src/testit.sh
+          make distcheck || (find . -name test-suite.log -exec cat {} +; false)
+      - name: Compat
+        run: |
+          make distclean
+          ./configure --enable-compat
+          make V=1
+          make check || (cat test/test-suite.log; false)
