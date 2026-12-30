@@ -10,8 +10,10 @@ volatile file used to track if `watchdogd` has been started once before
 during this boot.
 
 ```
-(state)  /var/lib/watchdogd.state  |
-(status) /run/watchdogd.status     V
+(state)  /var/lib/misc/watchdogd.state
+(status) /run/watchdogd/status
+                                   |
+                                   V
 ,,,,,                           .status
 [WDT]    WatchDog Timer         exists? ----------. yes, read
 `````                              |              | (status)
@@ -60,10 +62,11 @@ client API, like `watchdogctl` which returns (status¹).
 When the process supervisor is enabled operation changes slightly.  In
 this mode services can register with `watchdogd` to supervise their
 internal process loop.  Each service registers with a period time and
-a name, pledging to periodically send keepalive messages.  When the
-supervisor is enabled `watchdogd` runs as a real-time process with
-elevated priority to ensure no priority inversion occurs for its now
-critical supervisor role.  If a service fails to meet its deadline,
+a name, pledging to periodically send keepalive messages.  With the
+supervisor `priority` set to a value > 0, `watchdogd` runs as a
+real-time process with elevated priority to ensure no priority
+inversion occurs for its now critical supervisor role.  The default is
+0, a regular priority task.  If a service fails to meet its deadline,
 `watchdogd` records this in the (state) file, in non-volatile store,
 followed by a forced WDT reboot.  When the system comes back up again
 `watchdogd` reads back the (state) file, stores the information in the
