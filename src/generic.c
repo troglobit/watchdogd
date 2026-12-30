@@ -41,32 +41,41 @@ struct generic {
 
 static TAILQ_HEAD(gshead, generic) gs = TAILQ_HEAD_INITIALIZER(gs);
 
-static void generic_cb(uev_t *w, void *arg, int events)
+/* Returns -1 if script is still running, 1 if it was critical, else 0 */
+static int collect(uev_ctx_t *ctx, struct generic *g)
 {
-	struct generic *g = (struct generic *)arg;
 	int status;
 
 	DEBUG("Verifying if monitor script PID %d is still running", g->pid);
 	status = script_exit_status(g->pid);
-	if (status >= 0) {
-		uev_timer_stop(&g->script_watcher);
-		g->is_running = 0;
+	if (status < 0)
+		return -1;
 
-		if (status >= g->critical) {
-			EMERG("Monitor script returned critical: %d, rebooting system ...", status);
-			if (checker_exec(g->exec, "generic", 1, status, g->warning, g->critical))
-				wdt_forced_reset(w->ctx, getpid(), PACKAGE ":generic", 0);
+	uev_timer_stop(&g->script_watcher);
+	g->is_running = 0;
 
-			return;
-		}
+	if (status >= g->critical) {
+		EMERG("Monitor script returned critical: %d, rebooting system ...", status);
+		if (checker_exec(g->exec, "generic", 1, status, g->warning, g->critical))
+			wdt_forced_reset(ctx, getpid(), PACKAGE ":generic", 0);
 
-		if (status >= g->warning) {
-			WARN("Monitor script returned warning: %d", status);
-			checker_exec(g->exec, "generic", 0, status, g->warning, g->critical);
-		}
-
-		return;
+		return 1;
 	}
+
+	if (status >= g->warning) {
+		WARN("Monitor script returned warning: %d", status);
+		checker_exec(g->exec, "generic", 0, status, g->warning, g->critical);
+	}
+
+	return 0;
+}
+
+static void generic_cb(uev_t *w, void *arg, int events)
+{
+	struct generic *g = (struct generic *)arg;
+
+	if (collect(w->ctx, g) >= 0)
+		return;
 
 	g->script_runtime += 1000;
 	if (g->script_runtime >= (g->script_runtime_max * 1000)) {
@@ -102,6 +111,10 @@ static void cb(uev_t *w, void *arg, int events)
 	struct generic *g = (struct generic *)arg;
 
 	if (!g)
+		return;
+
+	/* With a short interval we may get here before the poll of the script */
+	if (g->is_running && collect(w->ctx, g) > 0)
 		return;
 
 	if (g->is_running) {
