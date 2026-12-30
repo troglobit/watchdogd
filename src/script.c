@@ -16,7 +16,6 @@
  */
 
 #include <errno.h>
-#include <stdbool.h>		/* bool type (before C23) */
 #include <stdlib.h>		/* setenv() */
 #include <sys/wait.h>		/* waitpid() */
 #include <unistd.h>		/* execv(), _exit() */
@@ -28,9 +27,7 @@
 
 struct exec_info {
 	pid_t   pid;
-	int     exit_status;
-	bool    exited;
-	void  (*cb)(void *arg);
+	void  (*cb)(void *arg, int status);
 	void   *arg;
 	LIST_ENTRY(exec_info) entry;
 };
@@ -55,7 +52,7 @@ static void cleanup_exec_info(int max_size)
 	}
 }
 
-static void add(pid_t pid, void (*cb)(void *), void *arg)
+static void add(pid_t pid, void (*cb)(void *, int), void *arg)
 {
 	struct exec_info *info;
 
@@ -66,53 +63,31 @@ static void add(pid_t pid, void (*cb)(void *), void *arg)
 	}
 
 	info->pid = pid;
-	info->exit_status = 0;
-	info->exited = false;
 	info->cb  = cb;
 	info->arg = arg;
 	LIST_INSERT_HEAD(&exec_info_head, info, entry);
 }
 
-static int exec(pid_t pid, int status)
+/* Tell whoever started the script how it went, we are then done with it */
+static void exec(pid_t pid, int status)
 {
 	struct exec_info *info;
 
 	LIST_FOREACH(info, &exec_info_head, entry) {
+		void (*cb)(void *, int) = info->cb;
+		void *arg = info->arg;
+
 		if (info->pid != pid)
 			continue;
 
-		info->exit_status = status;
-		info->exited = true;
-		if (info->cb)
-			info->cb(info->arg);
-
-		return 0;
-	}
-
-	return -1;
-}
-
-int script_exit_status(pid_t pid)
-{
-	struct exec_info *info;
-	int status = -1;
-
-	LIST_FOREACH(info, &exec_info_head, entry) {
-		if (info->pid != pid)
-			continue;
-
-		if (info->exited) {
-			status = info->exit_status;
-			LIST_REMOVE(info, entry);
-			free(info);
-		}
+		LIST_REMOVE(info, entry);
+		free(info);
+		cb(arg, status);
 		break;
 	}
-
-	return status;
 }
 
-/* The caller no longer wants to hear about, or collect, this script */
+/* The caller no longer wants to hear about this script */
 void script_forget(pid_t pid)
 {
 	struct exec_info *info;
@@ -214,7 +189,7 @@ int checker_exec(char *exec, char *nm, int iscrit, double val, double warn, doub
 	return 0;
 }
 
-pid_t supervisor_exec(char *exec, int c, int p, char *label, void (*cb)(void *), void *arg)
+pid_t supervisor_exec(char *exec, int c, int p, char *label, void (*cb)(void *, int), void *arg)
 {
 	char cause[5], id[10];
 	char *argv[] = {
@@ -247,7 +222,7 @@ pid_t supervisor_exec(char *exec, int c, int p, char *label, void (*cb)(void *),
 	return pid;
 }
 
-pid_t generic_exec(char *exec, int warn, int crit, void (*cb)(void *), void *arg)
+pid_t generic_exec(char *exec, int warn, int crit, void (*cb)(void *, int), void *arg)
 {
 	pid_t pid;
 	char value[5];

@@ -84,11 +84,11 @@ static int reset(uev_ctx_t *ctx, struct supervisor *p, wdog_code_t c, int timeou
  * the situation properly.  So we remove this process
  * from our supervision and go about our business.
  */
-static void exec_cb(void *arg)
+static void exec_cb(void *arg, int status)
 {
 	struct supervisor *p = (struct supervisor *)arg;
 
-	if (!script_exit_status(p->ecb.pid)) {
+	if (!status) {
 		EMERG("Process %s[%d] stopped by %s ...", p->label, p->pid, exec);
 		release(p);
 	} else

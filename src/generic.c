@@ -41,12 +41,10 @@ struct generic {
 static TAILQ_HEAD(gshead, generic) gs = TAILQ_HEAD_INITIALIZER(gs);
 
 /* Called from the SIGCHLD handler when our script has exited */
-static void exit_cb(void *arg)
+static void exit_cb(void *arg, int status)
 {
 	struct generic *g = (struct generic *)arg;
-	int status;
 
-	status = script_exit_status(g->pid);
 	uev_timer_stop(&g->script_watcher);
 	g->pid = -1;
 
