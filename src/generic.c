@@ -24,16 +24,15 @@
 struct generic {
 	TAILQ_ENTRY(generic) link; /* BSD sys/queue.h linked list node. */
 
-	int    is_running;
+	uev_ctx_t *ctx;
 	int    warning;
 	int    critical;
 
-	uev_t  script_watcher;
-	int    script_runtime;
+	uev_t  script_watcher;	/* max runtime of script */
 	int    script_runtime_max;
 	char  *script;
 	char  *exec;
-	pid_t  pid;
+	pid_t  pid;		/* > 0 while script is running */
 
 	uev_t  watcher;
 	int    dirty;		/* for mark & sweep */
@@ -41,69 +40,61 @@ struct generic {
 
 static TAILQ_HEAD(gshead, generic) gs = TAILQ_HEAD_INITIALIZER(gs);
 
-/* Returns -1 if script is still running, 1 if it was critical, else 0 */
-static int collect(uev_ctx_t *ctx, struct generic *g)
+/* Called from the SIGCHLD handler when our script has exited */
+static void exit_cb(void *arg)
 {
+	struct generic *g = (struct generic *)arg;
 	int status;
 
-	DEBUG("Verifying if monitor script PID %d is still running", g->pid);
 	status = script_exit_status(g->pid);
-	if (status < 0)
-		return -1;
-
 	uev_timer_stop(&g->script_watcher);
-	g->is_running = 0;
+	g->pid = -1;
 
 	if (status >= g->critical) {
 		EMERG("Monitor script returned critical: %d, rebooting system ...", status);
 		if (checker_exec(g->exec, "generic", 1, status, g->warning, g->critical))
-			wdt_forced_reset(ctx, getpid(), PACKAGE ":generic", 0);
-
-		return 1;
+			wdt_forced_reset(g->ctx, getpid(), PACKAGE ":generic", 0);
+		return;
 	}
 
 	if (status >= g->warning) {
 		WARN("Monitor script returned warning: %d", status);
 		checker_exec(g->exec, "generic", 0, status, g->warning, g->critical);
 	}
-
-	return 0;
 }
 
-static void generic_cb(uev_t *w, void *arg, int events)
+static void timeout_cb(uev_t *w, void *arg, int events)
 {
 	struct generic *g = (struct generic *)arg;
 
-	if (collect(w->ctx, g) >= 0)
-		return;
-
-	g->script_runtime += 1000;
-	if (g->script_runtime >= (g->script_runtime_max * 1000)) {
-		ERROR("Monitor script PID %d still running after %d sec", g->pid, g->script_runtime_max);
-		if (checker_exec(g->exec, "generic", 1, 255, g->warning, g->critical))
-			wdt_forced_reset(w->ctx, getpid(), PACKAGE ":generic", 0);
-	}
+	ERROR("Monitor script PID %d still running after %d sec", g->pid, g->script_runtime_max);
+	if (checker_exec(g->exec, "generic", 1, 255, g->warning, g->critical))
+		wdt_forced_reset(w->ctx, getpid(), PACKAGE ":generic", 0);
 }
 
 static int runit(uev_t *w, struct generic *g)
 {
 	pid_t pid;
 
-	uev_timer_stop(&g->script_watcher);
-
-	pid = generic_exec(g->script, g->warning, g->critical);
+	pid = generic_exec(g->script, g->warning, g->critical, exit_cb, g);
 	if (pid <= 0) {
 		ERROR("Could not start monitor script %s", g->script);
 		return -1;
 	}
 
 	g->pid = pid;
-	g->is_running = 1;
-	g->script_runtime = 0;
-
-	uev_timer_init(w->ctx, &g->script_watcher, generic_cb, g, 1000, 1000);
+	uev_timer_init(w->ctx, &g->script_watcher, timeout_cb, g, g->script_runtime_max * 1000, 0);
 
 	return g->pid;
+}
+
+/* Stop waiting for a running script, we do not care how it ends */
+static void forget(struct generic *g)
+{
+	uev_timer_stop(&g->script_watcher);
+	if (g->pid > 0)
+		script_forget(g->pid);
+	g->pid = -1;
 }
 
 static void cb(uev_t *w, void *arg, int events)
@@ -113,11 +104,7 @@ static void cb(uev_t *w, void *arg, int events)
 	if (!g)
 		return;
 
-	/* With a short interval we may get here before the poll of the script */
-	if (g->is_running && collect(w->ctx, g) > 0)
-		return;
-
-	if (g->is_running) {
+	if (g->pid > 0) {
 		EMERG("Timeout reached, script %s is still running, rebooting system ...", g->script);
 		if (checker_exec(g->exec, "generic", 1, 100, g->warning, g->critical))
 			wdt_forced_reset(w->ctx, getpid(), PACKAGE ":generic", 0);
@@ -167,7 +154,7 @@ void generic_sweep(void)
 			continue;
 
 		TAILQ_REMOVE(&gs, g, link);
-		uev_timer_stop(&g->script_watcher);
+		forget(g);
 		uev_timer_stop(&g->watcher);
 		free(g->script);
 		if (g->exec)
@@ -204,8 +191,7 @@ int generic_init(uev_ctx_t *ctx, const char *monitor, int T, int timeout, int wa
 		g->dirty = 0;
 		if (!T) {
 			INFO("Generic script %s disabled.", g->script);
-			g->is_running = 0;
-			uev_timer_stop(&g->script_watcher);
+			forget(g);
 			return uev_timer_stop(&g->watcher);
 		}
 	}
@@ -214,8 +200,8 @@ int generic_init(uev_ctx_t *ctx, const char *monitor, int T, int timeout, int wa
 	     "monitor script: %s, warning level: %d, critical level: %d",
 	     T, timeout, monitor, warn, crit);
 
-	g->is_running = 0;
-	g->pid = -1;
+	forget(g);
+	g->ctx = ctx;
 	g->warning = warn;
 	g->critical = crit;
 	g->script_runtime_max = timeout;
@@ -223,7 +209,6 @@ int generic_init(uev_ctx_t *ctx, const char *monitor, int T, int timeout, int wa
 	if (script)
 		g->exec = strdup(script);
 
-	uev_timer_stop(&g->script_watcher);
 	uev_timer_stop(&g->watcher);
 
 	return uev_timer_init(ctx, &g->watcher, cb, g, T * 1000, T * 1000);

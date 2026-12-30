@@ -45,4 +45,24 @@ logged "Monitor script returned critical: 2"
 saved "Reset reason .*: 6 - "
 saved "Label .*: watchdogd:generic"
 
+say "script hangs"
+printf '#!/bin/sh\nexec sleep 10\n' > "$SCRIPT"
+start -f "$CONF"
+rebooted || fail "no reset when script hangs"
+logged "Timeout reached, script .* is still running"
+
+say "script runs longer than timeout"
+conf <<-EOF
+	generic "$SCRIPT" {
+		enabled  = true
+		interval = 3
+		timeout  = 1
+		warning  = 1
+		critical = 2
+	}
+EOF
+start -f "$CONF"
+rebooted || fail "no reset when script runs too long"
+logged "Monitor script PID .* still running after 1 sec"
+
 exit 0

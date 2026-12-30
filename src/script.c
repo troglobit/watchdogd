@@ -112,6 +112,21 @@ int script_exit_status(pid_t pid)
 	return status;
 }
 
+/* The caller no longer wants to hear about, or collect, this script */
+void script_forget(pid_t pid)
+{
+	struct exec_info *info;
+
+	LIST_FOREACH(info, &exec_info_head, entry) {
+		if (info->pid != pid)
+			continue;
+
+		LIST_REMOVE(info, entry);
+		free(info);
+		break;
+	}
+}
+
 static void cb(uev_t *w, void *arg, int events)
 {
 	pid_t pid = 1;
@@ -232,7 +247,7 @@ pid_t supervisor_exec(char *exec, int c, int p, char *label, void (*cb)(void *),
 	return pid;
 }
 
-pid_t generic_exec(char *exec, int warn, int crit)
+pid_t generic_exec(char *exec, int warn, int crit, void (*cb)(void *), void *arg)
 {
 	pid_t pid;
 	char value[5];
@@ -251,9 +266,13 @@ pid_t generic_exec(char *exec, int warn, int crit)
 	pid = fork();
 	if (!pid)
 		_exit(execv(argv[0], argv));
+	if (pid < 0) {
+		PERROR("Cannot start script %s", exec);
+		return -1;
+	}
 
 	INFO("Started script %s, PID %d", exec, pid);
-	add(pid, NULL, NULL);
+	add(pid, cb, arg);
 
 	return pid;
 }

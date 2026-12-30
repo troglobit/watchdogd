@@ -20,9 +20,10 @@
 
 int   script_init        (uev_ctx_t *ctx, char *script);
 int   script_exit_status (pid_t pid);
+void  script_forget      (pid_t pid);
 
 int   checker_exec       (char *exec, char *nm, int iscrit, double val, double warn, double crit);
 pid_t supervisor_exec    (char *exec, int c, int p, char *label, void (*cb)(void *), void *arg);
-pid_t generic_exec       (char *exec, int warn, int crit);
+pid_t generic_exec       (char *exec, int warn, int crit, void (*cb)(void *), void *arg);
 
 #endif /* WATCHDOGD_SCRIPT_H_ */
