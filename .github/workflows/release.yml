@@ -40,10 +40,7 @@ jobs:
           ./configure
       - name: Build release ...
         run: |
-          make release
-          ls -lF ../
-          mkdir -p artifacts/
-          mv ../*.tar.* artifacts/
+          make distcheck
       - name: Extract ChangeLog entry ...
         run: |
           awk '/-----*/{if (x == 1) exit; x=1;next}x' ChangeLog.md \
@@ -55,4 +52,4 @@ jobs:
           prerelease: ${{ steps.build.outputs.pre }}
           makeLatest: ${{ steps.build.outputs.latest }}
           bodyFile: "release.md"
-          artifacts: "artifacts/*"
+          artifacts: "*.tar.gz"

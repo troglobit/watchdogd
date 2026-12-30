@@ -1,7 +1,7 @@
 AC_INIT([watchdogd], [4.2-dev], [https://github.com/troglobit/watchdogd/issues],,
 	[https://troglobit.com/watchdogd.html])
 AC_CONFIG_AUX_DIR(aux)
-AM_INIT_AUTOMAKE([1.11 foreign dist-xz subdir-objects])
+AM_INIT_AUTOMAKE([1.11 foreign subdir-objects])
 LT_INIT
 
 AM_SILENT_RULES([yes])

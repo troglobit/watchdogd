@@ -24,6 +24,8 @@ All notable changes to the project are documented in this file.
   default
 - `watchdogctl -p PID` with `reset` or `fail`, and no MSG, now saves the
   name of the process as label, a PID alone says little after a reboot
+- As of this release there are no XZ compressed tarballs, and no `.md5`
+  or `.sha256` files, GitHub lists a checksum for every release file
 - Require libite v2.6.0, or later.  Functions that are new in libite
   v2.7.0 have a local fallback for older versions
 
