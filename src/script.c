@@ -23,8 +23,6 @@
 #include "wdt.h"
 #include "script.h"
 
-#define MAX_EXEC_INFO_LIST_SIZE 50
-
 struct exec_info {
 	pid_t   pid;
 	void  (*cb)(void *arg, int status);
@@ -37,20 +35,6 @@ static LIST_HEAD(exec_info_list, exec_info) exec_info_head;
 static char *global_exec = NULL;
 static uev_t watcher;
 
-
-static void cleanup_exec_info(int max_size)
-{
-	struct exec_info *info, *next;
-	int size = 0;
-
-	LIST_FOREACH_SAFE(info, &exec_info_head, entry, next) {
-		++size;
-		if (size >= max_size) {
-			LIST_REMOVE(info, entry);
-			free(info);
-		}
-	}
-}
 
 static void add(pid_t pid, void (*cb)(void *, int), void *arg)
 {
@@ -121,7 +105,6 @@ static void cb(uev_t *w, void *arg, int events)
 		}
 
 		exec(pid, status);
-		cleanup_exec_info(MAX_EXEC_INFO_LIST_SIZE - 1);
 	}
 }
 
