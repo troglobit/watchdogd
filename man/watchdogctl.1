@@ -80,10 +80,10 @@ PID to use for fail and reset command.  When
 is a client of the process supervisor the command is handled as if that
 client had failed, including any supervisor script.  For any other
 .Ar PID
-the number is only saved with the reset reason.  It is not looked up,
-and a PID is rarely the same after a reboot, so use
+the number is saved with the reset reason.  A PID is rarely the same
+after a reboot, so when no
 .Ar MSG
-to name the culprit.
+is given the name of the process is saved as the label.
 .It Fl v, -verbose
 Enable verbose mode, otherwise commands are silent.
 .It Fl V, -version

@@ -134,6 +134,7 @@ static void fail(uev_ctx_t *ctx, wdog_t *req, wdog_code_t c, const char *msg)
 static int supervisor_action(uev_ctx_t *ctx, wdog_t *req, int is_reset)
 {
 	wdog_reason_t reason = { 0 };
+	char name[sizeof(reason.label)];
 	struct supervisor *p;
 	wdog_code_t cause;
 	char *label = req->label;
@@ -154,6 +155,11 @@ static int supervisor_action(uev_ctx_t *ctx, wdog_t *req, int is_reset)
 
 		return action(ctx, p, cause, timeout);
 	}
+
+	/* No message from caller, the name says more than a PID after reboot */
+	if (req->id > 0 && string_compare(label, WDOG_RESET_STR_DEFAULT) &&
+	    readsnf(name, sizeof(name), "/proc/%d/comm", req->id))
+		label = name;
 
 	if (is_reset)
 		return wdt_forced_reset(ctx, req->id, label, timeout);
